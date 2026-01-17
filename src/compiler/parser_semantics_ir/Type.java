@@ -1,10 +1,10 @@
-package parser;
-import lexer.TokenType;
-abstract class Type{}
+package parser_semantics_ir;
+
+public abstract class Type{}
 
 class NormalType extends Type{
-    public TokenType type;
-    public NormalType(TokenType type){
+    public String type;
+    public NormalType(String type){
         this.type = type;
     }
 }

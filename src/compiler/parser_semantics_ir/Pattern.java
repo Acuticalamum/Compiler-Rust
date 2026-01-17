@@ -1,4 +1,4 @@
-package parser;
+package parser_semantics_ir;
 
 abstract class Pattern{}
 
@@ -14,12 +14,10 @@ class IdentifierPattern extends Pattern{
 }
 
 class ReferencePattern extends Pattern{
-    public String name;
     public boolean mut;
     public Pattern subPattern;
-    public ReferencePattern(String name, boolean mut, Pattern subPattern)
+    public ReferencePattern(boolean mut, Pattern subPattern)
     {
-        this.name = name;
         this.mut = mut;
         this.subPattern = subPattern;
     }

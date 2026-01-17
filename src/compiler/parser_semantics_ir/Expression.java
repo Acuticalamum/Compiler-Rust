@@ -1,8 +1,9 @@
-package parser;
+package parser_semantics_ir;
 import java.util.*;
+
 import lexer.TokenType;
 
-abstract class Expression {}
+public abstract class Expression {}
 
 class SingleOpExpr extends Expression {
     public String op;
@@ -19,10 +20,12 @@ class DoubleOpExpr extends Expression {
     public Expression lhs;
     public Expression rhs;
     public String op;
-    public DoubleOpExpr(Expression lhs, Expression rhs, String op) {
+    public Type type;
+    public DoubleOpExpr(Expression lhs, Expression rhs, String op, Type type) {
         this.lhs = lhs;
         this.rhs = rhs;
         this.op = op;
+        this.type = type;
     }
 }
 
@@ -72,8 +75,8 @@ class IndexExpr extends Expression {
 }
 
 class LoopExpr extends Expression {
-    public Expression body;
-    public LoopExpr (Expression body) {
+    public BlockExpr body;
+    public LoopExpr (BlockExpr body) {
         this.body = body;
     }
 }
@@ -88,12 +91,15 @@ class BlockExpr extends Expression {
 
 class IfExpr extends Expression {
     public Expression cond;
-    public Expression thenExpr;
+    public BlockExpr thenExpr;
     public Expression elseExpr;
-    public IfExpr(Expression cond, Expression thenExpr, Expression elseExpr) {
+    public Statement selfStatement;
+    public Statement elseStatement;
+    public IfExpr(Expression cond, BlockExpr thenExpr, Expression elseExpr) {
         this.cond = cond;
         this.thenExpr = thenExpr;
         this.elseExpr = elseExpr;
+        this.elseStatement = new ExprStatement(elseExpr);
     }
 }
 
@@ -117,8 +123,8 @@ class ReturnExpr extends Expression {
 
 class WhileExpr extends Expression {
     public Expression cond;
-    public Expression body;
-    public WhileExpr(Expression cond, Expression body) {
+    public BlockExpr body;
+    public WhileExpr(Expression cond, BlockExpr body) {
         this.cond = cond;
         this.body = body;
     }
@@ -173,9 +179,15 @@ class StructExprField {
 
 class StructExpr extends Expression {
     public String name;
+    public String sub;
     public List<StructExprField> fields;
-    public StructExpr(String name, List<StructExprField> fields) {
+    public StructExpr(String name, String sub, List<StructExprField> fields) {
         this.name = name;
+        this.sub = sub;
         this.fields = fields;
     }
+}
+
+class UnderscoreExpr extends Expression {
+
 }

@@ -16,6 +16,7 @@ public enum TokenType {
     IMPL("impl"),
     IN("in"),
     LOOP("loop"),
+    LET("let"),
     MATCH("match"),
     MOD("mod"),
     MOVE("move"),
@@ -48,10 +49,21 @@ public enum TokenType {
     VIRTUAL("virtual"),
     YIELD("yield"),
     TRY("try"),
+    I32("i32"),
+    U32("U32"),
+    ISIZE("isize"),
+    USIZE("usize"),
+    BOOL("bool"),
+    STRINGTYPE("String"),
+    STRTYPE("str"),
+    CHARTYPE("char"),
+
+
 
     //operators.
     EQ("="),
     EQ_EQ("=="),
+    NOT("!"),
     NEQ("!="),
     LT("<"),
     LEQ("<="),
@@ -89,6 +101,7 @@ public enum TokenType {
     FAT_ARROW("=>"),
     AT("@"),
     QUESTION("?"),
+    UNDERSCORE("_"),
 
     COMMA(","),
     SEMICOLON(";"),
@@ -122,11 +135,11 @@ public enum TokenType {
         return literal;
     }
 
-    boolean isKeyword() {
+    public boolean isKeyword() {
         return this.ordinal() <= TRY.ordinal();
     }
 
-    boolean isOperator() {
+    public boolean isOperator() {
         return this.ordinal() >= EQ.ordinal() && this.ordinal() <= QUESTION.ordinal();
     }
 }
