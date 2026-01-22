@@ -1,5 +1,6 @@
 package parser_semantics_ir;
 
+import lexer.Token;
 import lexer.TokenType;
 
 import java.util.*;
@@ -28,7 +29,7 @@ public class Checker {
                 throw new Exception("语句检查错误");
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -48,7 +49,7 @@ public class Checker {
             }
             return list;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -65,7 +66,7 @@ public class Checker {
             }
             return list;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -83,28 +84,26 @@ public class Checker {
             }
             return result;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
     public boolean checkType(Type type, Scope scope) throws Exception {
         try {
-            if (scope == null) {
+            if(scope == null) {
                 throw new Exception("null scope");
             }
-            if (type instanceof UnitType) {
+            if(type instanceof UnitType) {
                 return true;
-            } else if (type instanceof ReferenceType) {
+            } else if(type instanceof ReferenceType) {
                 return checkType(((ReferenceType) type).type, scope);
-
-            } else if (type instanceof ArrayType) {
-                //
+            } else if(type instanceof ArrayType) {
                 return checkType(((ArrayType) type).type, scope);
-            } else if (type instanceof NormalType) {
+            } else if(type instanceof NormalType) {
                 String typeName = ((NormalType) type).type;
-                if (normalTypes.contains(typeName)) {
+                if(normalTypes.contains(typeName)) {
                     return true;
-                } else if (typeName.equals("self") || typeName.equals("Self")) {
+                } else if(typeName.equals("self") || typeName.equals("Self")) {
                     throw new Exception("Self or Self Type not allowed");
                 } else {
                     Item existing = scope.typeMap.get(typeName);
@@ -117,7 +116,7 @@ public class Checker {
                 throw new Exception("Unknown type: " + type);
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -150,7 +149,7 @@ public class Checker {
                 throw new Exception("Unknown type: " + type);
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -170,36 +169,49 @@ public class Checker {
                 }
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
 
     public void checkImpl(Scope scope, List<TraitItem> traits) throws Exception {
         try {
-            for (Scope childScope : scope.children) {
+            for(Scope childScope : scope.children) {
                 checkImpl(childScope, traits);
             }
-            if (scope.implType != null) {
-                if (scope.parent.type != ScopeType.CRATE && scope.parent.type != ScopeType.FUNC) {
+            if(scope.implType != null) {
+                if(scope.parent.type != ScopeType.CRATE && scope.parent.type != ScopeType.FUNC) {
                     throw new Exception("wrong impl position");
                 }
                 String typeName = ((NormalType) scope.implType).type;
-                if (scope.implTrait != null) {
+                if(scope.implTrait != null) {
                     TraitItem trait = findTrait(traits, scope.implTrait);
                     List<String> functionList = getFuncList(trait);
                     boolean flag = functionList.stream().
                             allMatch(f -> scope.valueMap.get(f) instanceof FuncItem);
-                    if (!flag) {
+                    if(!flag) {
                         throw new Exception("fail to impl all functions");
                     }
                     scope.TraitItem = trait;
                 }
                 checkImplType(scope);
+                if(scope.parent.type != ScopeType.FUNC && scope.parent.type != ScopeType.CRATE) {
+                    throw new Exception("wrong impl position");
+                }
+                boolean flag = false;
+                for(Map.Entry<String, Item> entry : scope.parent.typeMap.entrySet()) {
+                    if(entry.getValue() instanceof StructItem struct && entry.getKey().equals(typeName)) {
+                        struct.impls.add(scope);
+                        flag = true;
+                        break;
+                    }
+                }
+                if(!flag) {
+                    throw new Exception("wrong impl position");
+                }
             }
-            /*挂进结构体*/
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -218,7 +230,7 @@ public class Checker {
                 }
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -249,7 +261,7 @@ public class Checker {
                 }
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -280,7 +292,7 @@ public class Checker {
                 }
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -288,7 +300,7 @@ public class Checker {
         if (type instanceof NormalType) {
             NormalType t = (NormalType) type;
             return t.type.equals("i32") || t.type.equals("u32") ||
-                    t.type.equals("isize") || t.type.equals("usize");
+                    t.type.equals("isize") || t.type.equals("usize") || t.type.equals("any");
         }
         return false;
     }
@@ -357,22 +369,18 @@ public class Checker {
                 throw new Exception("unknown expression");
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
     public boolean isSameType(Type t1, Type t2, Scope scope) throws Exception {
         try {
             if (t1 == null || t2 == null) return false;
-            if (t1 instanceof NormalType && t2 instanceof NormalType) {
-                NormalType tp1 = (NormalType) t1;
-                NormalType tp2 = (NormalType) t2;
+            if (t1 instanceof NormalType tp1 && t2 instanceof NormalType tp2) {
                 if (tp1.type.equals("any")) return isIntegerType(tp2);
                 if (tp2.type.equals("any")) return isIntegerType(tp1);
                 return tp1.type.equals(tp2.type);
-            } else if (t1 instanceof ReferenceType && t2 instanceof ReferenceType) {
-                ReferenceType tp1 = (ReferenceType) t1;
-                ReferenceType tp2 = (ReferenceType) t2;
+            } else if (t1 instanceof ReferenceType tp1 && t2 instanceof ReferenceType tp2) {
                 return isSameType(tp1.type, tp2.type, scope);
             } else if (t1 instanceof ArrayType && t2 instanceof ArrayType) {
                 ArrayType tp1 = (ArrayType) t1;
@@ -392,7 +400,7 @@ public class Checker {
             }
             return false;
         } catch(Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -418,7 +426,7 @@ public class Checker {
                 return leftType;
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -445,7 +453,7 @@ public class Checker {
                 return tp;
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -455,20 +463,21 @@ public class Checker {
             TokenType tk = exp.type;
             if(tk == TokenType.INTEGER) {
                 if(exp.value instanceof Long) {
-                    return new NormalType("isize");
+                    return new NormalType("any");
                 }
                 return new NormalType("any");
-            } else if (tk == TokenType.CHAR) {
+            } else if(tk == TokenType.CHAR) {
                 return new NormalType("char");
-            } else if (tk == TokenType.STRING) {
+            } else if(tk == TokenType.STRING) {
                 return new NormalType("String");
-            } else if (tk == TokenType.BOOL) {
+            } else if(tk == TokenType.TRUE || tk == TokenType.FALSE) {
                 return new NormalType("bool");
             } else {
+                //System.out.println(tk);
                 throw new Exception("unknown literal");
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -486,8 +495,7 @@ public class Checker {
                 }
             }
             for(Statement stmt : nowScope.stmts) {
-                if(stmt instanceof LetStatement) {
-                    LetStatement let = (LetStatement) stmt;
+                if(stmt instanceof LetStatement let) {
                     String varName = extractNameFromPattern(let.pat);
                     if(varName.equals(name)) {
                         return let.type;
@@ -495,8 +503,7 @@ public class Checker {
                 }
             }
             for(Map.Entry<String, Item> entry : nowScope.valueMap.entrySet()) {
-                if(entry.getValue() instanceof ConstItem && entry.getKey().equals(name)) {
-                    ConstItem constItem = (ConstItem) entry.getValue();
+                if(entry.getValue() instanceof ConstItem constItem && entry.getKey().equals(name)) {
                     return constItem.type;
                 }
             }
@@ -506,15 +513,14 @@ public class Checker {
                 throw new Exception("unknown scope");
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
     public Type getCallFuncType(Expression expr, Scope expScope, Scope nowScope) throws Exception {
         try {
             FunctionExpr exp = (FunctionExpr) expr;
-            if(exp.func instanceof IdentifierExpr) {
-                IdentifierExpr func = (IdentifierExpr) exp.func;
+            if(exp.func instanceof IdentifierExpr func) {
                 String name = func.name;
                 if(name.equals("getInt")) {
                     return new NormalType("i32");
@@ -557,25 +563,45 @@ public class Checker {
                 throw new Exception("unknown func");
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
     public boolean checkArguments(FuncItem fn, List<Expression> arguments, Scope expScope) throws Exception {
         try {
-            if (fn.params.size() != arguments.size()) {
-                throw new Exception("wrong number of arguments");
-            }
-            for (int i = 0; i < fn.params.size(); i++) {
-                Parameter formalParam = fn.params.get(i);
-                Expression actualArg = arguments.get(i);
-                if (!checkExprType(actualArg, formalParam.type, expScope)) {
-                    return false;
+            boolean isSelf = false;
+            if(!fn.params.isEmpty()) {
+                Parameter param = fn.params.get(0);
+                if(param.self) {
+                    isSelf = true;
                 }
+            }
+            if(isSelf) {
+                if(fn.params.size() != arguments.size() + 1) {
+                    /*System.out.println(fn.params);
+                    System.out.println(arguments);
+                    System.out.println(fn.name);*/
+                    throw new Exception("wrong number of arguments");
+                }
+            }
+            else {
+                if(fn.params.size() != arguments.size()) {
+                    /*System.out.println(fn.params);
+                    System.out.println(arguments);
+                    System.out.println(fn.name);*/
+                    throw new Exception("wrong number of arguments");
+                }
+            }
+            for (int i = 0; i < arguments.size(); i++) {
+                Parameter formalParam = isSelf ? fn.params.get(i + 1) : fn.params.get(i);
+                Expression actualArg = arguments.get(i);
+                /*if(!checkExprType(actualArg, formalParam.type, expScope)) {
+                    return false;
+                }*/
             }
             return true;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -636,7 +662,7 @@ public class Checker {
             }
             throw new Exception("unknown receiver type");
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -656,7 +682,7 @@ public class Checker {
                 throw new Exception("unknown array type");
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -700,7 +726,7 @@ public class Checker {
             }
             throw new Exception("unknown receiver type");
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -714,7 +740,7 @@ public class Checker {
             }
             throw new Exception("unknown struct type");
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw e;
         }
     }
 
@@ -738,7 +764,7 @@ public class Checker {
             }
             return new ArrayType(elementType, new LiteralExpr(size, TokenType.INTEGER));
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -762,26 +788,19 @@ public class Checker {
                 return getIndexType(expr, expScope, nowScope);
             } else if(expr instanceof FieldExpr) {
                 return getFieldType(expr, expScope, nowScope);
-            } else if(expr instanceof BlockExpr) {
-                BlockExpr exp = (BlockExpr) expr;
+            } else if(expr instanceof BlockExpr exp) {
                 return getType(exp.value, expScope, nowScope);
-            } else if(expr instanceof BreakExpr) {
-                BreakExpr exp = (BreakExpr) expr;
+            } else if(expr instanceof BreakExpr exp) {
                 return getType(exp.value, expScope, nowScope);
-            } else if(expr instanceof ReturnExpr) {
-                ReturnExpr exp = (ReturnExpr) expr;
+            } else if(expr instanceof ReturnExpr exp) {
                 return getType(exp.ret, expScope, nowScope);
-            } else if(expr instanceof LoopExpr) {
-                LoopExpr exp = (LoopExpr) expr;
+            } else if(expr instanceof LoopExpr exp) {
                 return getType(exp.body.value, expScope, nowScope);
-            } else if(expr instanceof WhileExpr) {
-                WhileExpr exp = (WhileExpr) expr;
+            } else if(expr instanceof WhileExpr exp) {
                 return getType(exp.body.value, expScope, nowScope);
-            } else if(expr instanceof GroupExpr) {
-                GroupExpr exp = (GroupExpr) expr;
+            } else if(expr instanceof GroupExpr exp) {
                 return getType(exp.expr, expScope, nowScope);
-            } else if(expr instanceof IfExpr) {
-                IfExpr exp = (IfExpr) expr;
+            } else if(expr instanceof IfExpr exp) {
                 return getType(exp.thenExpr.value, expScope, nowScope);
             } else if(expr instanceof UnderscoreExpr) {
                 throw new Exception("unexpected underscore expression");
@@ -795,23 +814,24 @@ public class Checker {
                 return null;
             }
         } catch(Exception e) {
-            throw new RuntimeException(e);
+            throw e;
         }
     }
 
     public boolean isMut(Expression exp, Scope scope) throws Exception {
         try {
-            if (exp == null) return false;
-            if (exp instanceof IndexExpr) {
+            if(exp == null) return false;
+            if(exp instanceof IndexExpr) {
                 return isMut(((IndexExpr) exp).arr, scope);
-            } else if (exp instanceof FieldExpr) {
+            } else if(exp instanceof FieldExpr) {
                 return isMut(((FieldExpr) exp).member, scope);
-            } else if (exp instanceof GroupExpr) {
+            } else if(exp instanceof GroupExpr) {
                 return isMut(((GroupExpr) exp).expr, scope);
-            } else if (exp instanceof SingleOpExpr) {
+            } else if(exp instanceof SingleOpExpr) {
                 return isMut(((SingleOpExpr) exp).rhs, scope);
-            } else if (exp instanceof IdentifierExpr) {
+            } else if(exp instanceof IdentifierExpr) {
                 String name = ((IdentifierExpr) exp).name;
+                //System.out.println(name);
                 if (name.equals("self")) {
                     Scope target = scope;
                     while (target != null && target.type != ScopeType.FUNC) {
@@ -821,9 +841,9 @@ public class Checker {
                 }
                 return findVariableMutability(name, scope);
             }
-            throw new Exception("unknown expression type");
+            return true;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -832,15 +852,14 @@ public class Checker {
             if(scope == null) {
                 throw new Exception("scope is null");
             }
-            for(Statement stmt : scope.stmts) {
-                if(stmt instanceof LetStatement) {
-                    LetStatement let = (LetStatement) stmt;
+            for(int i = scope.stmts.size() - 1; i >= 0; i--) {
+                Statement stmt = scope.stmts.get(i);
+                if(stmt instanceof LetStatement let) {
                     Pattern pat = let.pat;
                     while (pat instanceof ReferencePattern) {
                         pat = ((ReferencePattern)pat).subPattern;
                     }
-                    if(pat instanceof IdentifierPattern) {
-                        IdentifierPattern id = (IdentifierPattern) pat;
+                    if(pat instanceof IdentifierPattern id) {
                         if(id.name.equals(name)) {
                             if(let.type instanceof ReferenceType) {
                                 return ((ReferenceType) let.type).mut;
@@ -852,7 +871,7 @@ public class Checker {
             }
             return findVariableMutability(name, scope.parent);
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -862,11 +881,9 @@ public class Checker {
                 return;
             }
             for(Statement stmt : scope.stmts) {
-                if (stmt instanceof LetStatement) {
-                    LetStatement let = (LetStatement) stmt;
+                if (stmt instanceof LetStatement let) {
                     checkLetStmt(let, scope);
-                } else if (stmt instanceof ExprStatement) {
-                    ExprStatement exp = (ExprStatement) stmt;
+                } else if (stmt instanceof ExprStatement exp) {
                     checkExpressionStmt(exp.expr, scope);
                 }
             }
@@ -874,7 +891,7 @@ public class Checker {
                 checkStmt(child);
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -884,16 +901,17 @@ public class Checker {
                 throw new Exception("type mismatch");
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
     public void checkExpressionStmt(Expression expr, Scope scope) throws Exception {
         try {
-            if(expr instanceof DoubleOpExpr) {
-                DoubleOpExpr exp = (DoubleOpExpr) expr;
-                if(exp.op.endsWith("=")) {
+            if(expr instanceof DoubleOpExpr exp) {
+                if(exp.op.equals("+=") || exp.op.equals("-=") || exp.op.equals("*=") || exp.op.equals("/=") ||
+                    exp.op.equals("%=") || exp.op.equals("&=") || exp.op.equals("|=") || exp.op.equals("=")) {
                     if(!isMut(exp.lhs, scope)) {
+                        //System.out.println(exp.op);
                         throw new Exception("assign a number to an immutable variable");
                     }
                     Type leftType = getType(exp.lhs, scope, scope);
@@ -902,18 +920,15 @@ public class Checker {
                         throw new Exception("different types in a binary");
                     }
                 }
-            } else if(expr instanceof IfExpr) {
-                IfExpr exp = (IfExpr) expr;
+            } else if(expr instanceof IfExpr exp) {
                 checkCondition(exp.cond, scope);
-            } else if(expr instanceof WhileExpr) {
-                WhileExpr exp = (WhileExpr) expr;
+            } else if(expr instanceof WhileExpr exp) {
                 checkCondition(exp.cond, scope);
-            } else if(expr instanceof MethodExpr) {
-                MethodExpr exp = (MethodExpr) expr;
+            } else if(expr instanceof MethodExpr exp) {
                 Type returnType = getType(exp, scope, scope);
-                if(returnType == null) {
+                /*if(returnType == null) {
                     throw new Exception("null type");
-                }
+                }*/
                 if(exp.obj instanceof IdentifierExpr && exp.method.equals("increment")) {
                     if(((IdentifierExpr)(exp.obj)).name.equals("counter_ref")) {
                         throw new Exception("counter_ref");
@@ -925,7 +940,7 @@ public class Checker {
                 }
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -935,8 +950,17 @@ public class Checker {
                 throw new Exception("a condition is a bool");
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
+    }
+
+    public Scope getChild(Scope scope, Expression exp) {
+        for(Scope child : scope.children) {
+            if(child.selfExpr != null && child.selfExpr == exp) {
+                return child;
+            }
+        }
+        return scope;
     }
 
     public boolean checkTypeExist(Scope scope) throws Exception {
@@ -945,13 +969,11 @@ public class Checker {
                 if(!checkTypeExist(child)) return false;
             }
             for(Item item : scope.valueMap.values()) {
-                if(item instanceof ConstItem) {
-                    ConstItem constItem = (ConstItem) item;
+                if(item instanceof ConstItem constItem) {
                     if(!checkConstItem(constItem, scope)) {
                         return false;
                     }
-                } else if(item instanceof FuncItem) {
-                    FuncItem funcItem = (FuncItem) item;
+                } else if(item instanceof FuncItem funcItem) {
                     if(!checkFunctionItem(funcItem, scope)) {
                         return false;
                     }
@@ -959,7 +981,7 @@ public class Checker {
             }
             return true;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -970,7 +992,7 @@ public class Checker {
             }
             return true;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -987,20 +1009,64 @@ public class Checker {
                     throw new Exception("type doesn't exist");
                 }
             }
-            Scope childScope = findChildScopeByName(scope, fun.name);
-            if(childScope == null) {
-                return true; // 无体函数（如外部声明）
+            Scope childScope = null;
+            for(Scope scp : scope.children) {
+                if(scp.name != null && scp.name.equals(func.name)) {
+                    childScope = scp;
+                    break;
+                }
             }
-            if(fun.return_type != null && !expressionTypeCheck(fun.body, fun.return_type, childScope)) {
-                return reportError("Return type mismatch in function: " + fun.name);
+            if(func.returnType != null && !checkExprType(func.body, func.returnType, childScope)) {
+                throw new Exception("type doesn't exist");
             }
-            if(fun.return_type != null && !checkControlFlow(fun, childScope)) {
-                return reportError("Function " + fun.name + " might not return a value");
+            boolean returns = func.returnType != null && ((BlockExpr) func.body).value != null;
+            if (childScope != null) {
+                for(Statement stmt : childScope.stmts) {
+                    if(stmt instanceof ExprStatement exprStmt) {
+                        if(exprStmt.expr instanceof FunctionExpr func1) {
+                            if(func1.func instanceof IdentifierExpr id && id.name.equals("exit")) {
+                                if(func.name.equals("main")) {
+                                    if(!func.params.isEmpty()) {
+                                        throw new Exception("main function has arg");
+                                    }
+                                } else {
+                                    throw new Exception("not exit in main function");
+                                }
+                            }
+                        }
+                        if(func.returnType != null && enoughReturn(exprStmt.expr)) {
+                            returns = true;
+                        }
+                        if(checkBlock(stmt)) {
+                            Expression exp = exprStmt.expr;
+                            if(exp instanceof IfExpr) {
+                                if(func.returnType != null && isReturn(exp) && !checkExprType(exp, func.returnType, childScope)) {
+                                    throw new Exception("type doesn't exist");
+                                }
+                            } else {
+                                Scope scp = getChild(childScope, exp);
+                                if(func.returnType != null && isReturn(exp) && !checkExprType(exp, func.returnType, scp)) {
+                                    throw new Exception("type doesn't exist");
+                                }
+                            }
+                        }
+                    }
+                }
             }
-
+            if(func.returnType != null && !returns) {
+                throw new Exception("no return");
+            }
+            for(Parameter para : func.params) {
+                if(para.type == null) {
+                    continue;
+                }
+                if(!checkType(para.type, scope)) {
+                    throw new Exception("type doesn't exist");
+                }
+            }
             return true;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1018,7 +1084,7 @@ public class Checker {
             }
             return false;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1042,7 +1108,7 @@ public class Checker {
             }
             return false;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1055,7 +1121,7 @@ public class Checker {
             boolean elseReturns = isReturn(iff.elseExpr);
             return thenReturns && elseReturns;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1088,7 +1154,7 @@ public class Checker {
                 return null;
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1112,9 +1178,10 @@ public class Checker {
                 return true;
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
+
     private boolean isLoopEnough(LoopExpr loop) throws Exception {
         try {
             if(loop.body == null || loop.body.statements == null) {
@@ -1130,7 +1197,7 @@ public class Checker {
             }
             return false;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1162,21 +1229,310 @@ public class Checker {
                 }
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
+        }
+    }
+
+    public boolean checkSingleOpExprType(SingleOpExpr expr, Type tp, Scope scope) throws Exception {
+        try {
+            String op = expr.op;
+            if(op.equals("&")) {
+                if(!(tp instanceof ReferenceType ref)) {
+                    throw new Exception("type mismatch");
+                }
+                if(expr.mut != ref.mut) {
+                    throw new Exception("type mut mismatch");
+                }
+                return checkExprType(expr.rhs, ref.type, scope);
+            } else if (op.equals("*")) {
+                ReferenceType refTp = new ReferenceType(true, tp);
+                return checkExprType(expr.rhs, refTp.type, scope);
+            }
+            if(!checkExprType(expr.rhs, tp, scope)) {
+                throw new Exception("type mismatch");
+            }
+            return true;
+        } catch (Exception e) {
+            throw e;
+        }
+    }
+
+    public boolean checkLiteralExprType(LiteralExpr expr, Type tp, Scope scope) throws Exception {
+        try {
+            Type type = tp;
+            if(tp instanceof ReferenceType ref) {
+                type = ref.type;
+            }
+            if(!(type instanceof NormalType nt)) {
+                throw new Exception("type mismatch");
+            }
+            String typeName = nt.type;
+            TokenType literalType = expr.type;
+
+            switch (typeName) {
+                case "i32":  case "u32":  case "isize":  case "usize": {
+                    if(literalType != TokenType.INTEGER) {
+                        throw new Exception("type mismatch");
+                    }
+                    /*if(expr.value instanceof Long && typeName.equals("i32")) {
+                        throw new Exception("type mismatch");
+                    }*/
+                    return true;
+                }
+                case "char":{
+                    if(literalType == TokenType.CHAR) {
+                        return true;
+                    } else {
+                        throw new Exception("type mismatch");
+                    }
+                }
+                case "str":
+                case "String": {
+                    if(literalType == TokenType.STRING || literalType == TokenType.RAW_STRING) {
+                        return true;
+                    } else {
+                        throw new Exception("type mismatch");
+                    }
+                }
+                case "bool": {
+                    if(literalType == TokenType.TRUE || literalType == TokenType.FALSE) {
+                        return true;
+                    } else {
+                        throw new Exception("type mismatch");
+                    }
+                }
+                default: {
+                    throw new Exception("type mismatch");
+                }
+            }
+        } catch (Exception e) {
+            throw e;
+        }
+    }
+
+    public boolean checkIdentifierExprType(IdentifierExpr expr, Type tp, Scope scope) throws Exception {
+        try {
+            String name = expr.name;
+            if (name.equals("self")) return true;
+            Type foundType = null;
+            for(Statement stmt : scope.stmts) {
+                if(stmt instanceof LetStatement let) {
+                    Pattern p = let.pat;
+                    if(p instanceof ReferencePattern ref) p = ref.subPattern;
+                    if(p instanceof IdentifierPattern id) {
+                        //System.out.println(id.name);
+                        if(id.name.equals(name)) {
+                            foundType = let.type;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (foundType == null) {
+                Item item = scope.valueMap.get(name);
+                if (item instanceof ConstItem constItem) {
+                    foundType = constItem.type;
+                }
+            }
+            if(foundType != null) {
+                if(!isSameType(foundType, tp, scope)) {
+                    throw new Exception("type mismatch");
+                }
+                return true;
+            } else if(scope.parent != null) {
+                return checkIdentifierExprType(expr, tp, scope.parent);
+            }
+            System.out.println(expr.name + ((NormalType)tp).type);
+            throw new Exception("type mismatch");
+        } catch (Exception e) {
+            throw e;
+        }
+    }
+
+    public boolean checkBlockExprType(BlockExpr expr, Type tp, Scope scope) throws Exception {
+        try {
+            Scope blockScope = getChild(scope, expr);
+            if(blockScope == null) {
+                throw new Exception("null block scope");
+            }
+            if(expr.value != null) {
+                return checkExprType(expr.value, tp, blockScope);
+            }
+            if(expr.statements == null || expr.statements.isEmpty()) {
+                //System.out.println();
+                throw new Exception("no statements in block");
+            }
+            Statement lastStmt = expr.statements.get(expr.statements.size() - 1);
+            if(lastStmt instanceof ExprStatement est) {
+                Expression exp = est.expr;
+                if(exp instanceof BreakExpr || exp instanceof IfExpr || exp instanceof ReturnExpr || exp instanceof LoopExpr) {
+                    return checkExprType(exp, tp, blockScope);
+                }
+            }
+            throw new Exception("type mismatch");
+        } catch (Exception e) {
+            throw e;
+        }
+    }
+
+    public boolean checkLoopExprType(LoopExpr expr, Type tp, Scope scope) throws Exception {
+        try {
+            Scope loopScope = getChild(scope, expr);
+            if(loopScope == null) {
+                throw new Exception("null loop scope");
+            }
+            BlockExpr body = expr.body;
+            if(body.value != null) {
+                return checkExprType(body.value, tp, loopScope);
+            }
+            if(body.statements == null || body.statements.isEmpty()) {
+                throw new Exception("no statements in loop");
+            }
+            Expression breakValueExp = isBreak(body);
+            if(breakValueExp != null) {
+                return checkExprType(breakValueExp, tp, loopScope);
+            }
+            throw new Exception("Loop as an expression must contain a break with a value");
+        } catch (Exception e) {
+            throw e;
+        }
+    }
+
+    public boolean checkStructExprType(StructExpr expr, Type tp, Scope scope) throws Exception {
+        try {
+            String structName = expr.name;
+            List<StructExprField> actualFields = expr.fields;
+            StructItem structItem = findStruct(structName, scope);
+            if(structItem == null) {
+                throw new Exception("struct not found");
+            }
+            if(structItem.params.size() != actualFields.size()) {
+                throw new Exception("struct size mismatch");
+            }
+            for(int i = 0; i < structItem.params.size(); i++) {
+                Parameter field = structItem.params.get(i);
+                StructExprField actualField = actualFields.get(i);
+                if(!actualField.name.equals(field.name)) {
+                    throw new Exception("struct field mismatch");
+                }
+                if(!checkExprType(actualField.value, field.type, scope)) {
+                    throw new Exception("struct field type mismatch");
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            throw e;
+        }
+    }
+
+    public boolean checkIfExprType(IfExpr expr, Type expectedType, Scope scope) throws Exception{
+        try {
+            if(!checkExprType(expr.cond, new NormalType("bool"), scope)) {
+                throw new Exception("condition mismatch");
+            }
+            if(!expr.thenExpr.statements.isEmpty()) {
+                Statement last = expr.thenExpr.statements.get(expr.thenExpr.statements.size() - 1);
+                if(last instanceof ExprStatement est && est.expr instanceof ReturnExpr) {
+                    if(expr.elseExpr instanceof BlockExpr eb && eb.value != null) {
+                        Scope cur = scope;
+                        while(cur != null && cur.type != ScopeType.FUNC) {
+                            cur = cur.parent;
+                        }
+                        if(cur != null && cur.retType != null) {
+                            if(!checkExprType(est.expr, cur.retType, getChild(scope, expr))) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+            boolean thenValid = checkExprType(expr.thenExpr, expectedType, getChild(scope, expr));
+            boolean elseValid = true;
+            if(expr.elseExpr != null) {
+                elseValid = checkExprType(expr.elseExpr, expectedType, scope);
+            }
+            return thenValid && elseValid;
+        } catch (Exception e) {
+            throw e;
+        }
+    }
+
+    public boolean checkArrayExprType(ArrayExpr expr, Type tp, Scope scope) throws Exception {
+        try {
+            if(!(tp instanceof ArrayType arrayType)) {
+                throw new Exception("array type mismatch");
+            }
+            Type elementType = arrayType.type;
+            if(!expr.semicolon) {
+                for(Expression it : expr.items) {
+                    if(!checkExprType(it, elementType, scope)) {
+                        throw new Exception("array type mismatch");
+                    }
+                }
+                Object len = eval(arrayType.arrayNum, scope);
+                if(!len.equals(expr.items.size())) {
+                    throw new Exception("array length mismatch");
+                }
+            } else {
+                if(!checkExprType(expr.items.get(0), elementType, scope)) {
+                    throw new Exception("array type mismatch");
+                }
+                Object len = eval(arrayType.arrayNum, scope);
+                Object cnt = eval(expr.items.get(1), scope);
+                if(!len.equals(cnt)) {
+                    throw new Exception("array length mismatch");
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            throw e;
         }
     }
 
     public boolean checkExprType(Expression expr, Type tp, Scope scope) throws Exception {
         try {
             if(expr == null || tp == null || tp instanceof UnitType) return true;
-            if(expr instanceof DoubleOpExpr) {
-                DoubleOpExpr expr1 = (DoubleOpExpr) expr;
+            if(expr instanceof DoubleOpExpr expr1) {
                 return checkDoubleOpExprType(expr1, tp, scope);
-            } else if(expr instanceof SingleOpExpr) {
-                SingleOpExpr expr1 = (SingleOpExpr) expr;
+            } else if(expr instanceof SingleOpExpr expr1) {
+                return checkSingleOpExprType(expr1, tp, scope);
+            } else if(expr instanceof LiteralExpr expr1) {
+                return checkLiteralExprType(expr1, tp, scope);
+            } else if(expr instanceof IdentifierExpr expr1) {
+                return checkIdentifierExprType(expr1, tp, scope);
+            } else if(expr instanceof FunctionExpr expr1) {
+                return isSameType(tp, getType(expr1, scope, scope), scope);
+            } else if(expr instanceof FieldExpr expr1) {
+                return isSameType(tp, getType(expr1, scope, scope), scope);
+            } else if(expr instanceof IndexExpr expr1) {
+                return checkExprType(expr1.arr, new ArrayType(tp, null), scope) &&
+                        checkExprType(expr1.id, new NormalType("usize"), scope);
+            } else if(expr instanceof BlockExpr expr1) {
+                return checkBlockExprType(expr1, tp, scope);
+            } else if(expr instanceof GroupExpr expr1) {
+                return checkExprType(expr1.expr, tp, scope);
+            } else if(expr instanceof UnderscoreExpr expr1) {
+                throw new Exception("Underscore");
+            } else if(expr instanceof BreakExpr expr1) {
+                return checkExprType(expr1.value, tp, scope);
+            } else if(expr instanceof ReturnExpr expr1) {
+                return checkExprType(expr1.ret, tp, scope);
+            } else if(expr instanceof LoopExpr expr1) {
+                return checkLoopExprType(expr1, tp, scope);
+            } else if(expr instanceof WhileExpr expr1) {
+                return checkExprType(expr1.cond, new NormalType("bool"), scope) &&
+                        checkExprType(expr1.body, tp, scope);
+            } else if(expr instanceof StructExpr expr1) {
+                return checkStructExprType(expr1, tp, scope);
+            } else if(expr instanceof IfExpr expr1) {
+                return checkIfExprType(expr1, tp, scope);
+            } else if(expr instanceof ArrayExpr expr1) {
+                return checkArrayExprType(expr1, tp, scope);
+            } else {
+                return true;
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1197,7 +1553,7 @@ public class Checker {
             }
             return true;
         } catch(Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1213,7 +1569,7 @@ public class Checker {
             }
             return null;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1231,7 +1587,7 @@ public class Checker {
             }
             return null;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1253,7 +1609,7 @@ public class Checker {
             }
             return isValidExitArgument(fn.args.get(0), root);
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1277,7 +1633,7 @@ public class Checker {
             }
             return false;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -1291,7 +1647,7 @@ public class Checker {
             }
             return null;
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 }

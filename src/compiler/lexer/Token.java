@@ -15,6 +15,7 @@ public class Token {
     public TokenType type = TokenType.EMPTY;
     public String value;
     public Position pos;
+    public int id;
     public Token() {
         this.type = TokenType.EMPTY;
         this.value = "";
@@ -27,5 +28,10 @@ public class Token {
     }
     public void write() {
         System.out.print("type: " + type.getLiteral() + " value: " + value + "\n");
+    }
+
+    @Override
+    public String toString() {
+        return String.format("Token(%s, '%s', cnt %d)", type, value, id);
     }
 }

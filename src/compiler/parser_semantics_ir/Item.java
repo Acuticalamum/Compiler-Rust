@@ -22,9 +22,9 @@ class FuncItem extends Item {
     public String name;
     public List<Parameter> params;
     public boolean isconst;
-    public Expression body;
+    public BlockExpr body;
     public Type returnType;
-    public FuncItem(String name, List<Parameter> params, boolean const_, Expression body, Type returnType) {
+    public FuncItem(String name, List<Parameter> params, boolean const_, BlockExpr body, Type returnType) {
         this.name = name;
         this.params = params;
         this.isconst = const_;

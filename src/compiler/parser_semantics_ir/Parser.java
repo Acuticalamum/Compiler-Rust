@@ -42,7 +42,7 @@ public class Parser {
         Priorities.put("as", 13);
     }
     public final List<Token> tokens;
-    public List<Item> items;
+    public List<Item> items = new ArrayList<>();
     public int idx = 0;
 
     public Parser(List<Token> tokens) {
@@ -143,7 +143,10 @@ public class Parser {
                     Statement stmt = ParseStatement();
                     statements.add(stmt);
                 } else {
+                    //System.out.println(idx);
                     Expression expr = getExpression(0);
+                    //System.out.println(idx);
+
                     if(currentToken().type != TokenType.RBRACE) {
                         throw new Exception("代码块表达式出错" + currentToken());
                     } else {
@@ -187,7 +190,7 @@ public class Parser {
                 op = currentToken().value;
                 ++idx;
                 Type type = ParseType();
-                return new DoubleOpExpr(lhs, null, op, type);
+                return new DoubleOpExpr(lhs, null, op, type, null);
             } else if(currentToken().type.isOperator()) {
                 op = currentToken().value;
                 ++idx;
@@ -200,7 +203,8 @@ public class Parser {
             } else {
                 rhs = getExpression(priority);
             }
-            return  new DoubleOpExpr(lhs, rhs, op, null);
+            Statement stmt = new ExprStatement(rhs);
+            return new DoubleOpExpr(lhs, rhs, op, null, stmt);
         } catch (Exception e) {
             throw new Exception(e);
         }
@@ -230,8 +234,11 @@ public class Parser {
 
     Expression getAtom() throws Exception {
         try {
+            //System.out.println("xxx");
             Token cur = currentToken();
-            if(cur.type == TokenType.BREAK) {
+            if(cur.type == TokenType.RETURN) {
+                return getReturnExpr();
+            } else if(cur.type == TokenType.BREAK) {
                 return getBreakExpr();
             } else if(cur.type == TokenType.CONTINUE) {
                 idx++;
@@ -278,7 +285,7 @@ public class Parser {
             if(atom instanceof WhileExpr) {
                 return atom;
             }
-            while (idx < tokens.size()) {
+            while(idx < tokens.size()) {
                 if(currentToken().type == TokenType.LPAREN) {
                     atom = getFunctionExpr(atom);
                     if(atom == null) return null;
@@ -336,7 +343,7 @@ public class Parser {
                 boolean parsing_expr = true;
                 while(true) {
                     Token cur = currentToken();
-                    if(cur.type == TokenType.RBRACKET) {
+                    if(cur.type == TokenType.RPAREN) {
                         idx++;
                         break;
                     } else if(cur.type == TokenType.COMMA && !parsing_expr) {
@@ -465,7 +472,30 @@ public class Parser {
                     cur.type == TokenType.INTEGER || cur.type == TokenType.RAW_STRING ||
                     cur.type == TokenType.TRUE || cur.type == TokenType.FALSE) {
                 ++idx;
-                if(cur.type == TokenType.INTEGER) obj = Integer.decode(cur.value);
+                if(cur.type == TokenType.INTEGER) {
+                    String lexeme = cur.value;
+                    if(lexeme.endsWith("u32") || lexeme.endsWith("i32")) {
+                        lexeme = lexeme.substring(0, lexeme.length() - 3);
+                    } else if(lexeme.endsWith("usize") || lexeme.endsWith("isize")) {
+                        lexeme = lexeme.substring(0, lexeme.length() - 5);
+                    }
+                    lexeme = lexeme.replace("_", "");
+                    int val;
+                    try {
+                        if (lexeme.startsWith("0x")) val = Integer.parseInt(lexeme.substring(2), 16);
+                        else if (lexeme.startsWith("0b")) val = Integer.parseInt(lexeme.substring(2), 2);
+                        else if (lexeme.startsWith("0o")) val = Integer.parseInt(lexeme.substring(2), 8);
+                        else if (lexeme.equals("2147483648")) {
+                            Long valLng;
+                            valLng = Long.parseLong(lexeme);
+                            return new LiteralExpr(valLng, TokenType.INTEGER);
+                        }
+                        else val = Integer.parseInt(lexeme);
+                    } catch (NumberFormatException e) {
+                        throw new Exception("整数格式错误或太大: " + cur.value);
+                    }
+                    return new LiteralExpr(val, TokenType.INTEGER);
+                }
                 else if(cur.type == TokenType.CHAR) obj = cur.value.charAt(0);
                 else obj = cur.value;
                 return new LiteralExpr(obj, cur.type);
@@ -510,7 +540,7 @@ public class Parser {
                 boolean parsing_expr = true;
                 while(true) {
                     Token cur = currentToken();
-                    if(cur.type == TokenType.RBRACKET) {
+                    if(cur.type == TokenType.RPAREN) {
                         idx++;
                         break;
                     } else if(cur.type == TokenType.COMMA && !parsing_expr) {
@@ -540,7 +570,7 @@ public class Parser {
                 || currentToken().type == TokenType.UPPER_SELF) {
                 parent = currentToken().value;
                 ++idx;
-                if(currentToken().type == TokenType.DOT_DOT) {
+                if(currentToken().type == TokenType.COLON_COLON) {
                     ++idx;
                     if(currentToken().type == TokenType.IDENTIFIER || currentToken().type == TokenType.SELF
                             || currentToken().type == TokenType.UPPER_SELF) {
@@ -643,9 +673,9 @@ public class Parser {
                         if(currentToken().type == TokenType.COLON) {
                             idx++;
                             Expression expr = getExpression(0);
-                            fields.add(new StructExprField(name, expr));
+                            fields.add(new StructExprField(name_, expr));
                         } else if(currentToken().type == TokenType.RBRACE) {
-                            fields.add(new StructExprField(name, null));
+                            fields.add(new StructExprField(name_, null));
                         } else {
                             throw new Exception("结构体表达式出错" + currentToken());
                         }
@@ -764,7 +794,7 @@ public class Parser {
             if(currentToken().type == TokenType.SEMICOLON) {
                 idx++;
             } else if(tokens.get(idx - 1).type != TokenType.RBRACE) {
-                throw new Exception("表达式语句解析错误" + currentToken());
+                throw new Exception("表达式语句解析错误1" + currentToken());
             }
             return new ExprStatement(expr);
         } catch (Exception e) {
@@ -834,7 +864,7 @@ public class Parser {
                 throw new Exception("类型解析出错" + currentToken());
             }
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw e;
         }
     }
 
@@ -852,18 +882,20 @@ public class Parser {
                 return new ReferencePattern(mut, pat);
             } else if(tk.type == TokenType.SELF || tk.type == TokenType.UPPER_SELF || tk.type == TokenType.IDENTIFIER
                     ||tk.type == TokenType.MUT || tk.type == TokenType.REF) {
-                idx++;
                 boolean mut = false, ref = false;
                 if (tk.type == TokenType.MUT) {
                     mut = true;
+                    idx++;
                 } else if(tk.type == TokenType.REF) {
                     ref = true;
+                    idx++;
                     if(currentToken().type == TokenType.MUT) {
                         mut = true;
                         idx++;
                     }
                 }
                 String name = currentToken().value;
+                //System.out.println(name);
                 idx++;
                 return new IdentifierPattern(name, ref, mut);
             } else {
@@ -888,7 +920,7 @@ public class Parser {
             Token tk2 = tokens.get(idx + 1);
             Token tk3 = tokens.get(idx + 2);
             if((tk1.type == TokenType.SELF || tk2.type == TokenType.SELF || tk3.type == TokenType.SELF)
-                && tk1.type != TokenType.COLON_COLON && tk2.type != TokenType.COLON_COLON && tk3.type != TokenType.COLON_COLON) {
+                    && tk1.type != TokenType.COLON_COLON && tk2.type != TokenType.COLON_COLON && tk3.type != TokenType.COLON_COLON) {
                 isSelf = true;
             }
             while(idx < tokens.size()) {
@@ -957,6 +989,7 @@ public class Parser {
                         if(currentToken().type == TokenType.COLON) {
                             idx++;
                             para.type = ParseType();
+                            paras.add(para);
                         } else {
                             throw new Exception("参数解析错误" + currentToken());
                         }
@@ -985,9 +1018,6 @@ public class Parser {
                 throw new Exception("函数对象解析错误" + currentToken());
             }
             idx++;
-            if(currentToken().type == TokenType.LPAREN) {
-                throw new Exception("函数对象解析错误" + currentToken());
-            }
             List<Parameter> paras = getParameters();
             Type type = null;
             if(currentToken().type == TokenType.R_ARROW) {
@@ -999,10 +1029,12 @@ public class Parser {
                 idx++;
             } else {
                 body = getBlockExpr();
+                //boolean flag = body.value != null;
+                //System.out.println(flag);
             }
             return new FuncItem(name, paras, isconst, body, type);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw e;
         }
     }
 
@@ -1059,7 +1091,7 @@ public class Parser {
             }
 
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw e;
         }
     }
 
@@ -1108,7 +1140,7 @@ public class Parser {
                 throw new Exception("枚举对象解析错误" + currentToken());
             }
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw e;
         }
     }
 
@@ -1122,6 +1154,11 @@ public class Parser {
             String name;
             if(currentToken().type == TokenType.IDENTIFIER) {
                 name = currentToken().value;
+                idx++;
+            } else {
+                throw new Exception("常量对象解析错误" + currentToken());
+            }
+            if(currentToken().type == TokenType.COLON) {
                 idx++;
             } else {
                 throw new Exception("常量对象解析错误" + currentToken());
@@ -1143,7 +1180,7 @@ public class Parser {
                 throw new Exception("常量对象解析错误" + currentToken());
             }
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw e;
         }
     }
 

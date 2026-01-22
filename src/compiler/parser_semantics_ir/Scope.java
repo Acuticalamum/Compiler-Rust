@@ -15,10 +15,10 @@ enum ScopeType {
 public class Scope {
     public ScopeType type;
     public String name;
-    public List<Scope> children;
+    public List<Scope> children = new ArrayList<>();
     public Scope parent;
-    public HashMap<String, Item> typeMap;
-    public HashMap<String, Item> valueMap;
+    public HashMap<String, Item> typeMap = new HashMap<>();
+    public HashMap<String, Item> valueMap = new HashMap<>();
     public Type retType; //函数返回值
     public Expression retValue;
     public Expression selfExpr = null;
@@ -29,7 +29,7 @@ public class Scope {
     public Type implType;
     public Item TraitItem;   //impl方法
     public int id;
-    public List<Statement> stmts;
+    public List<Statement> stmts = new ArrayList<>();
 
     public Scope(ScopeType type, String name, Scope parent, int id) {
         if(parent != null) {

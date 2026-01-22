@@ -21,11 +21,13 @@ class DoubleOpExpr extends Expression {
     public Expression rhs;
     public String op;
     public Type type;
-    public DoubleOpExpr(Expression lhs, Expression rhs, String op, Type type) {
+    public Statement selfStatement;
+    public DoubleOpExpr(Expression lhs, Expression rhs, String op, Type type, Statement selfStatement) {
         this.lhs = lhs;
         this.rhs = rhs;
         this.op = op;
         this.type = type;
+        this.selfStatement = selfStatement;
     }
 }
 
@@ -86,6 +88,7 @@ class BlockExpr extends Expression {
     public Expression value;
     public BlockExpr(List<Statement> statements, Expression value) {
         this.statements = statements;
+        this.value = value;
     }
 }
 

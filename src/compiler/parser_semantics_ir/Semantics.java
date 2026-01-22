@@ -29,7 +29,7 @@ public class Semantics {
             scope.valueMap.put(function.name, function);
             scan(function, scope);
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -38,7 +38,7 @@ public class Semantics {
             TraitItem trait_ = (TraitItem) stmt;
             scope.typeMap.put(trait_.name, trait_);
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -47,7 +47,7 @@ public class Semantics {
             ImplItem impl = (ImplItem) stmt;
             scan(impl, scope);
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -56,7 +56,7 @@ public class Semantics {
             ConstItem const_ = (ConstItem) stmt;
             scope.valueMap.put(const_.name, const_);
         } catch(Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -65,7 +65,7 @@ public class Semantics {
             EnumItem enum_ = (EnumItem) stmt;
             scope.typeMap.put(enum_.name, enum_);
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -74,7 +74,7 @@ public class Semantics {
             StructItem struct = (StructItem) stmt;
             scope.typeMap.put(struct.name, struct);
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -119,7 +119,7 @@ public class Semantics {
                 scope.stmts.add(stmt);
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -139,7 +139,7 @@ public class Semantics {
             }
             scope.stmts.add(stmt);
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -153,31 +153,32 @@ public class Semantics {
             scope.name = func.name;
             if (!func.params.isEmpty()) {
                 Parameter para = func.params.get(0);
-                if (para.self) {
+                if(para.self) {
                     scope.self = true;
                     scope.mut = para.mut;
                     scope.ref = para.ref;
                 }
-                for (Parameter para_ : func.params) {
+                for(Parameter para_ : func.params) {
                     if(para_.self) continue;
                     LetStatement st = new LetStatement(para_.pattern, null, para_.type);
+                    //System.out.println(((IdentifierPattern)para_.pattern).name);
                     scope.stmts.add(st);
                 }
             }
-            for (Statement stmt : stmts) {
-                if (stmt instanceof StructItem) {
+            for(Statement stmt : stmts) {
+                if(stmt instanceof StructItem) {
                     putStructItem(stmt, scope);
-                } else if (stmt instanceof FuncItem) {
+                } else if(stmt instanceof FuncItem) {
                     putFuncItem(stmt, scope);
-                } else if (stmt instanceof EnumItem) {
+                } else if(stmt instanceof EnumItem) {
                     putEnumItem(stmt, scope);
-                } else if (stmt instanceof ImplItem) {
+                } else if(stmt instanceof ImplItem) {
                     putImplItem(stmt, scope);
-                } else if (stmt instanceof TraitItem) {
+                } else if(stmt instanceof TraitItem) {
                     putTraitItem(stmt, scope);
-                } else if (stmt instanceof ConstItem) {
+                } else if(stmt instanceof ConstItem) {
                     putConstItem(stmt, scope);
-                } else if (stmt instanceof ExprStatement) {
+                } else if(stmt instanceof ExprStatement) {
                     putExprStatement(func, stmt, scope);
                 } else if(stmt instanceof LetStatement) {
                     putLetStatement(stmt, scope);
@@ -187,7 +188,7 @@ public class Semantics {
                 scan(((IfExpr) block.value).selfStatement, scope);
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -207,7 +208,7 @@ public class Semantics {
                 }
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -216,25 +217,25 @@ public class Semantics {
             scope.type = ScopeType.LOOP;
             scope.retValue = loop.body.value;
             List<Statement> stmts = loop.body.statements;
-            for (Statement stmt : stmts) {
-                if (stmt instanceof FuncItem) {
+            for(Statement stmt : stmts) {
+                if(stmt instanceof FuncItem) {
                     putFuncItem(stmt, scope);
-                } else if (stmt instanceof StructItem) {
+                } else if(stmt instanceof StructItem) {
                     putStructItem(stmt, scope);
-                } else if (stmt instanceof EnumItem) {
+                } else if(stmt instanceof EnumItem) {
                     putEnumItem(stmt, scope);
-                } else if (stmt instanceof ConstItem) {
+                } else if(stmt instanceof ConstItem) {
                     putConstItem(stmt, scope);
-                } else if (stmt instanceof ExprStatement) {
+                } else if(stmt instanceof ExprStatement) {
                     putExprStatement(null, stmt, scope);
-                } else if (stmt instanceof LetStatement) {
+                } else if(stmt instanceof LetStatement) {
                     putLetStatement(stmt, scope);
                 } else {
                     throw new Exception("Unknown Statement");
                 }
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -249,25 +250,25 @@ public class Semantics {
                     scan(ifExpr.selfStatement, scope);
                 }
             }
-            for (Statement stmt : stmts) {
-                if (stmt instanceof FuncItem) {
+            for(Statement stmt : stmts) {
+                if(stmt instanceof FuncItem) {
                     putFuncItem(stmt, scope);
-                } else if (stmt instanceof StructItem) {
+                } else if(stmt instanceof StructItem) {
                     putStructItem(stmt, scope);
-                } else if (stmt instanceof EnumItem) {
+                } else if(stmt instanceof EnumItem) {
                     putEnumItem(stmt, scope);
-                } else if (stmt instanceof ConstItem) {
+                } else if(stmt instanceof ConstItem) {
                     putConstItem(stmt, scope);
-                } else if (stmt instanceof ExprStatement) {
+                } else if(stmt instanceof ExprStatement) {
                     putExprStatement(null, stmt, scope);
-                } else if (stmt instanceof LetStatement) {
+                } else if(stmt instanceof LetStatement) {
                     putLetStatement(stmt, scope);
                 } else {
                     throw new Exception("Unknown Statement");
                 }
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -277,17 +278,17 @@ public class Semantics {
             scope.retValue = block.value;
             List<Statement> stmts = block.statements;
             for (Statement stmt : stmts) {
-                if (stmt instanceof FuncItem) {
+                if(stmt instanceof FuncItem) {
                     putFuncItem(stmt, scope);
-                } else if (stmt instanceof StructItem) {
+                } else if(stmt instanceof StructItem) {
                     putStructItem(stmt, scope);
-                } else if (stmt instanceof EnumItem) {
+                } else if(stmt instanceof EnumItem) {
                     putEnumItem(stmt, scope);
-                } else if (stmt instanceof ConstItem) {
+                } else if(stmt instanceof ConstItem) {
                     putConstItem(stmt, scope);
-                } else if (stmt instanceof ExprStatement) {
+                } else if(stmt instanceof ExprStatement) {
                     putExprStatement(null, stmt, scope);
-                } else if (stmt instanceof LetStatement) {
+                } else if(stmt instanceof LetStatement) {
                     putLetStatement(stmt, scope);
                 } else {
                     throw new Exception("Unknown Statement");
@@ -297,7 +298,7 @@ public class Semantics {
                 scan(((IfExpr) block.value).selfStatement, scope);
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -313,18 +314,18 @@ public class Semantics {
                     scan(ifExpr_.selfStatement, scope);
                 }
             }
-            for (Statement stmt : stmts) {
-                if (stmt instanceof FuncItem) {
+            for(Statement stmt : stmts) {
+                if(stmt instanceof FuncItem) {
                     putFuncItem(stmt, scope);
-                } else if (stmt instanceof StructItem) {
+                } else if(stmt instanceof StructItem) {
                     putStructItem(stmt, scope);
-                } else if (stmt instanceof EnumItem) {
+                } else if(stmt instanceof EnumItem) {
                     putEnumItem(stmt, scope);
-                } else if (stmt instanceof ConstItem) {
+                } else if(stmt instanceof ConstItem) {
                     putConstItem(stmt, scope);
-                } else if (stmt instanceof ExprStatement) {
+                } else if(stmt instanceof ExprStatement) {
                     putExprStatement(null, stmt, scope);
-                } else if (stmt instanceof LetStatement) {
+                } else if(stmt instanceof LetStatement) {
                     putLetStatement(stmt, scope);
                 } else {
                     throw new Exception("Unknown Statement");
@@ -337,7 +338,7 @@ public class Semantics {
                 scan(ifExpr.elseStatement, scope);
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -345,31 +346,25 @@ public class Semantics {
         try {
             Scope scope = new Scope(null, null, parent, cnt++);
             stmt.scope = scope;
-            if(stmt instanceof FuncItem) {
-                FuncItem func = (FuncItem) stmt;
+            if(stmt instanceof FuncItem func) {
                 scanFuncItem(func, scope, parent);
-            } else if(stmt instanceof ImplItem) {
-                ImplItem impl = (ImplItem) stmt;
+            } else if(stmt instanceof ImplItem impl) {
                 scanImplItem(impl, scope, parent);
             } else if(stmt instanceof ExprStatement && checker.checkBlock(stmt)) {
                 Expression expr = ((ExprStatement)stmt).expr;
                 scope.selfExpr = expr;
-                if(expr instanceof LoopExpr) {
-                    LoopExpr loop = (LoopExpr) expr;
-                    scanLoopExpr(loop, parent, scope);
-                } else if(expr instanceof WhileExpr) {
-                    WhileExpr whileExpr = (WhileExpr) expr;
-                    scanWhileExpr(whileExpr, parent, scope);
-                } else if(expr instanceof BlockExpr) {
-                    BlockExpr block = (BlockExpr) expr;
-                    scanBlockExpr(block, parent, scope);
-                } else if(expr instanceof IfExpr) {
-                    IfExpr ifExpr = (IfExpr) expr;
-                    scanIfExpr(ifExpr, parent, scope);
+                if(expr instanceof LoopExpr loop) {
+                    scanLoopExpr(loop, scope, parent);
+                } else if(expr instanceof WhileExpr whileExpr) {
+                    scanWhileExpr(whileExpr, scope, parent);
+                } else if(expr instanceof BlockExpr block) {
+                    scanBlockExpr(block, scope, parent);
+                } else if(expr instanceof IfExpr ifExpr) {
+                    scanIfExpr(ifExpr, scope, parent);
                 }
             }
         } catch (Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
@@ -379,7 +374,7 @@ public class Semantics {
                 if(item instanceof FuncItem) {
                     FuncItem func = (FuncItem) item;
                     Item existing = root.valueMap.get(func.name);
-                    if (existing instanceof FuncItem) {
+                    if(existing instanceof FuncItem) {
                         throw new Exception("Duplicate Function Name");
                     }
                     putFuncItem(item, root);
@@ -397,10 +392,27 @@ public class Semantics {
                 }
             }
         } catch(Exception e) {
-            throw new Exception(e);
+            throw e;
         }
     }
 
-
-
+    public boolean checkSemantics() throws Exception {
+        try {
+            build();
+            boolean result = true;
+            checker.checkImpl(root, traits);
+            checker.checkStmt(root);
+            if(!checker.checkExit(root)) {
+                result = false;
+            }
+            if(!checker.checkTypeExist(root)) {
+                result = false;
+            }
+            checker.checkStruct(root);
+            checker.checkTrait(root, root, traits);
+            return result;
+        } catch (Exception e) {
+            throw e;
+        }
+    }
 }
